@@ -85,7 +85,7 @@ test('horario de Lima', () => {
 });
 
 test('comisión y fraccionamiento interbancario', () => {
-  assert.equal(r.transferPlan({ bankId: 'BCP', currency: 'PEN', amount: 90000, usd: 24000 }).parts.length, 1);
+  assert.equal(r.transferPlan({ bankId: 'CUM', currency: 'PEN', amount: 90000, usd: 24000 }).parts.length, 1);
   const p = r.transferPlan({ bankId: 'OTR', currency: 'PEN', amount: 70000.55, usd: 18000 });
   assert.deepEqual(p.parts, [30000, 30000, 10000.55]);
   assert.equal(p.fee, 0);

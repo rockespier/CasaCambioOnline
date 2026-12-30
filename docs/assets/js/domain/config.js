@@ -15,14 +15,17 @@ export const TIERS = [
   { from: 5000, pips: 45 },
   { from: 10000, pips: 70 },
 ];
-export const COMPARATOR = [
-  { name: 'Banco A', compra: 3.655, venta: 3.835 },
-  { name: 'Banco B', compra: 3.668, venta: 3.821 },
-];
+// Bancos, logos y tasas ficticios. Ver la equivalencia prevista en guia.html.
 export const BANKS = [
-  { id: 'BCP', name: 'BCP', direct: true, scope: 'Nacional', sla: '15 a 30 min' },
-  { id: 'IBK', name: 'Interbank', direct: true, scope: 'Nacional', sla: '15 a 30 min' },
-  { id: 'BIF', name: 'BanBif', direct: true, scope: 'Solo Lima', sla: '30 a 60 min' },
-  { id: 'PIC', name: 'Pichincha', direct: true, scope: 'Solo Lima', sla: '30 a 60 min' },
-  { id: 'OTR', name: 'Otro banco', direct: false, scope: 'Interbancaria', sla: 'Inmediata: 1 h. Diferida: hasta 1 día hábil' },
+  { id: 'CUM', name: 'Banco Cumbre', direct: true, scope: 'Todo el Perú', sla: '15 min', compra: 3.655, venta: 3.835 },
+  { id: 'LIT', name: 'Banco Litoral', direct: true, scope: 'Todo el Perú', sla: '15 min', compra: 3.668, venta: 3.821 },
+  { id: 'ALG', name: 'Banco Algarrobo', direct: true, scope: 'Lima', sla: '30 min', compra: 3.661, venta: 3.829 },
+  { id: 'MIR', name: 'Banco Mirador', direct: true, scope: 'Lima', sla: '30 min', compra: 3.672, venta: 3.818 },
+  { id: 'NEV', name: 'Banco Nevado', direct: false, scope: 'Interbancaria', sla: '24 h', compra: 3.659, venta: 3.832 },
+  { id: 'VIC', name: 'Banco Vicuña', direct: false, scope: 'Interbancaria', sla: '24 h', compra: 3.650, venta: 3.840 },
+  { id: 'FAR', name: 'Banco Faro', direct: false, scope: 'Interbancaria', sla: '24 h', compra: 3.665, venta: 3.826 },
+  { id: 'TOT', name: 'Caja Totora', direct: false, scope: 'Interbancaria', sla: '24 h', compra: 3.657, venta: 3.834 },
+  { id: 'OTR', name: 'Otro banco', direct: false, scope: 'Interbancaria', sla: '24 h' },
 ];
+/** Bancos con tasa publicada: base del comparador y del ahorro promedio. */
+export const COMPARATOR = BANKS.filter((b) => b.compra);

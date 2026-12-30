@@ -3,7 +3,7 @@ import { getState, subscribe, actions, openNow } from '../store.js';
 import { BRAND } from '../brand.js';
 
 const FAQ = [
-  ['¿Cuánto demora el abono?', 'Entre 15 y 60 minutos desde que validamos tu transferencia, según el banco. Fuera de horario, la operación queda en cola hasta que abramos.'],
+  ['¿Cuánto demora el abono?', 'Entre 15 y 30 minutos en los bancos con transferencia directa, y hasta 24 horas en los demás. Fuera de horario, la operación queda en cola hasta que abramos.'],
   ['¿Qué pasa si vence mi reserva?', 'Tienes 10 minutos para aceptar la tasa actual. Si no respondes, anulamos la operación.'],
   ['¿Quién paga la comisión interbancaria?', 'Nosotros, desde US$ 1,000. Por debajo de ese monto la cobra tu banco.'],
   ['¿Puedo juntar un cupón con la tasa preferencial?', 'No. Aplicamos el beneficio que más te conviene.'],

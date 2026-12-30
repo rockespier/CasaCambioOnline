@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Andén: cambio de dólares (prototipo)",
+  "short_name": "Andén",
+  "description": "Prototipo con datos ficticios para cambiar dólares y soles en línea.",
+  "lang": "es-PE",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071a4a",
+  "theme_color": "#071a4a",
+  "categories": ["finance"],
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Cambiar", "url": "operar.html", "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mis operaciones", "url": "panel.html", "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "assets/img/shot-narrow.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "Calculadora con la tasa y el monto final" },
+    { "src": "assets/img/shot-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Portada en computadora" }
+  ]
+}

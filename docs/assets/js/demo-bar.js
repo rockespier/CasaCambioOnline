@@ -4,7 +4,7 @@ import { h, put, raw, attempt, rate, $ } from './ui.js';
 export function mountDemoBar() {
   const el = Object.assign(document.createElement('details'), { className: 'demo' });
   document.body.append(el);
-  put(el, h`<summary><b>Controles de demo</b><span id="demo-status"></span></summary><div class="demo-body"></div>`);
+  put(el, h`<summary><b>Demo<span class="demo-long">: controles</span></b><span id="demo-status"></span></summary><div class="demo-body"></div>`);
   const pressed = (on) => raw(`aria-pressed="${on}"`);
   const paint = () => {
     const s = getState();

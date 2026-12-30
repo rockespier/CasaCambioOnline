@@ -1,6 +1,7 @@
-import { mountShell, h, raw, $, repaint, attempt, openDialog, onAct, money, rate, date, stateTag, statusTag, timeline } from '../ui.js';
+import { mountShell, h, raw, $, repaint, attempt, openDialog, bankName, onAct, money, rate, date, stateTag, statusTag, timeline } from '../ui.js';
 import { getState, subscribe, actions, profile, findOp, accountLabel, bank } from '../store.js';
 import { accountDialog } from '../account-dialog.js';
+import { canNotify, askNotifications } from '../pwa.js';
 import { downloadReceipt } from '../receipt.js';
 import { STATES } from '../domain/operation.js';
 import { BANKS } from '../domain/config.js';
@@ -11,13 +12,18 @@ const CH = { correo: 'correo', push: 'push', whatsapp: 'WhatsApp' };
 let filter = '';
 const own = (list) => list.filter((x) => x.profileId === profile().id);
 
+const pushState = () => (!canNotify() ? h`<p class="small muted">Este navegador no admite avisos push. En iPhone, instala primero la web app.</p>`
+  : Notification.permission === 'granted' ? h`<p class="small muted">Los avisos push están activos en este dispositivo.</p>`
+  : Notification.permission === 'denied' ? h`<p class="small muted">Bloqueaste los avisos push. Actívalos en los permisos del navegador.</p>`
+  : h`<div><button class="btn alt sm" data-act="push">Permitir push en este dispositivo</button></div>`);
+
 const VIEWS = {
   operaciones(s) {
     const all = own(s.ops);
     const ops = all.filter((o) => !filter || o.state === filter);
     const saved = all.filter((o) => o.state === 'abonada').reduce((t, o) => t + o.quote.savings, 0);
     return h`<div class="row between"><h1>Operaciones</h1><a class="btn" href="operar.html">Nuevo cambio</a></div>
-      ${saved > 0 && h`<p>Llevas ahorrados <strong class="num">${money({ currency: 'PEN', amount: saved })}</strong> frente al Banco A.</p>`}
+      ${saved > 0 && h`<p>Llevas ahorrados <strong class="num">${money({ currency: 'PEN', amount: saved })}</strong> frente al promedio de los bancos.</p>`}
       <div class="panel"><div style="max-width:240px;margin-bottom:8px"><label for="filter">Estado</label><select id="filter"><option value="">Todos</option>${Object.entries(STATES).map(([k, v]) => h`<option value="${k}"${k === filter && raw(' selected')}>${v}</option>`)}</select></div>
       ${ops.length ? h`<div class="table"><table class="cards"><thead><tr><th>Operación</th><th>Fecha</th><th class="right">Enviaste</th><th class="right">Tasa</th><th class="right">Recibes</th><th>Estado</th></tr></thead><tbody>
         ${ops.map((o) => h`<tr><td data-l="Operación"><a class="num" href="#op/${o.code}">${o.code}</a></td><td data-l="Fecha" class="num">${date(o.createdAt)}</td><td data-l="Enviaste" class="right num">${money(o.quote.send)}</td><td data-l="Tasa" class="right num">${rate(o.quote.rate)}</td><td data-l="Recibes" class="right num">${money(o.quote.receive)}</td><td data-l="Estado">${stateTag(o.state)}</td></tr>`)}</tbody></table></div>`
@@ -36,7 +42,7 @@ const VIEWS = {
   cuentas(s) {
     const list = own(s.accounts);
     return h`<div class="row between"><h1>Cuentas</h1><button class="btn" data-act="account">Agregar cuenta</button></div><p class="muted">Solo puedes usar cuentas a tu nombre.</p>
-      <div class="panel">${list.length ? h`<ul class="list">${list.map((a) => h`<li><div><strong>${a.alias}</strong><br><span class="muted">${accountLabel(a)} · ${bank(a.bankId).direct ? 'Transferencia directa' : 'Interbancaria'}</span></div><button class="btn text sm" data-act="delAccount" data-id="${a.id}">Quitar<span class="sr"> ${a.alias}</span></button></li>`)}</ul>` : h`<p class="empty">Agrega una cuenta en soles y otra en dólares para operar.</p>`}</div>`;
+      <div class="panel">${list.length ? h`<ul class="list">${list.map((a) => h`<li><div class="stack-sm"><strong>${a.alias}</strong>${bankName(bank(a.bankId))}<span class="muted">${a.currency === 'USD' ? 'Dólares' : 'Soles'} ·· ${a.last4} · ${bank(a.bankId).direct ? 'Transferencia directa' : 'Interbancaria'}</span></div><button class="btn text sm" data-act="delAccount" data-id="${a.id}">Quitar<span class="sr"> ${a.alias}</span></button></li>`)}</ul>` : h`<p class="empty">Agrega una cuenta en soles y otra en dólares para operar.</p>`}</div>`;
   },
   beneficiarios(s) {
     const list = own(s.beneficiaries);
@@ -59,7 +65,8 @@ const VIEWS = {
     const sw = (k, label, on) => h`<label class="check"><input type="checkbox" id="${k}"${on && raw(' checked')}><span>${label}</span></label>`;
     return h`<h1>Perfil y seguridad</h1><div class="panel stack"><h2>${p.name}</h2><div>${statusTag(p.status)}</div><dl class="facts"><dt>Tipo</dt><dd>${p.kind === 'empresa' ? 'Empresa' : 'Persona'}</dd><dt>Documento</dt><dd>${p.doc}</dd><dt>Declaración PEP</dt><dd>${p.pep ? 'Sí' : 'No'}</dd></dl><p class="small muted">Cambia de perfil desde el menú superior.</p></div>
       <div class="panel stack"><h2>Verificación en dos pasos</h2><p>Pide un código de tu app de autenticación al ingresar.</p>${sw('twofa', 'Activar verificación en dos pasos', s.session.twoFactor)}</div>
-      <div class="panel stack"><h2>Avisos de operaciones</h2>${sw('pref-correo', 'Correo', s.prefs.correo)}${sw('pref-push', 'Push en la app', s.prefs.push)}${sw('pref-whatsapp', 'WhatsApp', s.prefs.whatsapp)}</div>`;
+      <div class="panel stack"><h2>Avisos de operaciones</h2>${sw('pref-correo', 'Correo', s.prefs.correo)}${sw('pref-push', 'Push', s.prefs.push)}${sw('pref-whatsapp', 'WhatsApp', s.prefs.whatsapp)}${pushState()}</div>
+      <div class="panel stack"><h2>En este dispositivo</h2><p>Instala la web app para abrirla desde tu pantalla de inicio.</p><div class="row"><button class="btn alt" data-install>Instalar</button><button class="btn text" data-act="out">Cerrar sesión</button></div></div>`;
   },
 };
 
@@ -81,6 +88,8 @@ function render() {
 }
 onAct(main, {
   account: () => accountDialog(),
+  push: () => askNotifications().then(render),
+  out: () => { actions.signOut(); location.href = 'index.html'; },
   delAccount: ({ id }) => attempt(() => actions.removeAccount(id), 'Quitamos la cuenta.'),
   delAlert: ({ id }) => attempt(() => actions.removeAlert(id), 'Quitamos la alerta.'),
   read: () => actions.readNotifications(),

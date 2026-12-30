@@ -11,8 +11,9 @@ function credentials() {
     <p class="muted">Usa los datos de ejemplo. No escribas una contraseña real.</p>
     <form class="panel stack"><div><label for="mail">Correo</label><input id="mail" type="email" value="lucia@example.com" readonly></div>
     <div><label for="pass">Contraseña</label><input id="pass" type="password" value="demo-demo" readonly autocomplete="off"></div>
-    <button class="btn block">Ingresar</button></form>
+    <button class="btn block">Ingresar</button><button type="button" class="btn alt block" id="bio">Usar huella o rostro (simulado)</button></form>
     <p>¿Aún no tienes cuenta? <a href="registro.html">Crear cuenta</a></p></div>`);
+  $('#bio').onclick = enter;
   $('form', main).onsubmit = (e) => { e.preventDefault(); if (getState().session.twoFactor) code(); else enter(); };
 }
 function code() {

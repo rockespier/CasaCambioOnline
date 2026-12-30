@@ -1,10 +1,10 @@
-import { mountShell, h, raw, $, repaint, attempt, openDialog, onAct, money, num, rate, date, stateTag, statusTag, timeline, now } from '../ui.js';
+import { mountShell, bankName, h, raw, $, repaint, attempt, openDialog, onAct, money, num, rate, date, stateTag, statusTag, timeline, now } from '../ui.js';
 import { getState, subscribe, actions, findOp, bank, ROLES } from '../store.js';
 import { can, needsSupport } from '../domain/rules.js';
 import { publicRates } from '../domain/quote.js';
 
 const main = $('#main');
-const NAV = [['cola', 'Validación'], ['conciliacion', 'Conciliación'], ['tesoreria', 'Tesorería'], ['tasas', 'Tasas'], ['cupones', 'Cupones'], ['expedientes', 'Expedientes'], ['casos', 'Casos PLAFT'], ['roles', 'Roles'], ['auditoria', 'Auditoría']];
+const NAV = [['cola', 'Validación'], ['conciliacion', 'Conciliación'], ['tesoreria', 'Tesorería'], ['tasas', 'Tasas'], ['cupones', 'Cupones'], ['expedientes', 'Clientes (KYC/KYB)'], ['casos', 'Casos PLAFT'], ['roles', 'Roles'], ['auditoria', 'Auditoría']];
 const pending = (s) => s.ops.filter((o) => ['en_validacion', 'en_revision'].includes(o.state));
 const allowed = (a) => can(getState().session.opRole, a);
 const off = (a) => !allowed(a) && raw(' disabled');
@@ -27,7 +27,7 @@ const VIEWS = {
       <div class="panel table"><table class="cards"><thead><tr><th>Ingreso</th><th>Referencia</th><th>Titular</th><th class="right">Monto</th><th>Resultado</th><th></th></tr></thead><tbody>${s.movements.map((m) => {
       const op = findOp(m.opCode ?? m.ref, s);
       const ok = op && same(op.quote.send.amount, m.amount) && op.quote.send.currency === m.currency;
-      return h`<tr><td data-l="Ingreso">${bank(m.bankId).name}<br><span class="muted small">${date(m.at)}</span></td><td data-l="Referencia" class="num">${m.ref}</td><td data-l="Titular" class="small">${m.holder}</td><td data-l="Monto" class="right num">${money(m)}</td>
+      return h`<tr><td data-l="Ingreso">${bankName(bank(m.bankId))}<span class="muted small">${date(m.at)}</span></td><td data-l="Referencia" class="num">${m.ref}</td><td data-l="Titular" class="small">${m.holder}</td><td data-l="Monto" class="right num">${money(m)}</td>
         <td data-l="Resultado">${m.opCode ? h`<span class="tag ok">✓ Conciliado</span>` : ok ? h`<span class="tag info">Coincide todo</span>` : op ? h`<span class="tag warn">! Difiere el monto</span>` : h`<span class="tag bad">× Sin operación</span>`}</td>
         <td class="right">${!m.opCode && (op ? h`<button class="btn sm" data-act="match" data-id="${m.id}" data-code="${op.code}"${off('validar')}>Conciliar</button>` : h`<button class="btn alt sm" data-act="pick" data-id="${m.id}"${(!allowed('validar') || !open.length) && raw(' disabled')}>Asignar</button>`)}</td></tr>`;
     })}</tbody></table></div>`;
@@ -38,7 +38,7 @@ const VIEWS = {
     const owed = (c) => due.filter((o) => o.quote.receive.currency === c).reduce((t, o) => t + o.quote.receive.amount, 0);
     const cell = (b, c) => h`<td data-l="${c === 'PEN' ? 'Soles' : 'Dólares'}" class="right num">${num(b[c])}</td>`;
     return h`<h1>Tesorería</h1><div class="panel"><dl class="kpis"><div><dt>Soles</dt><dd class="num">S/ ${num(sum('PEN'), 0)}</dd></div><div><dt>Dólares</dt><dd class="num">US$ ${num(sum('USD'), 0)}</dd></div><div><dt>Por abonar en soles</dt><dd class="num">S/ ${num(owed('PEN'), 0)}</dd></div><div><dt>Por abonar en dólares</dt><dd class="num">US$ ${num(owed('USD'), 0)}</dd></div></dl></div>
-      <h2>Saldo por banco</h2><div class="panel table"><table class="cards"><thead><tr><th>Banco</th><th class="right">Soles</th><th class="right">Dólares</th><th>Liquidez</th></tr></thead><tbody>${s.treasury.map((b) => { const low = [b.PEN < b.minPEN && 'soles', b.USD < b.minUSD && 'dólares'].filter(Boolean); return h`<tr><td data-l="Banco"><strong>${bank(b.bankId).name}</strong></td>${cell(b, 'PEN')}${cell(b, 'USD')}<td data-l="Liquidez">${low.length ? h`<span class="tag warn">! Bajo mínimo en ${low.join(' y ')}</span>` : h`<span class="tag ok">✓ Suficiente</span>`}</td></tr>`; })}</tbody></table></div>`;
+      <h2>Saldo por banco</h2><div class="panel table"><table class="cards"><thead><tr><th>Banco</th><th class="right">Soles</th><th class="right">Dólares</th><th>Liquidez</th></tr></thead><tbody>${s.treasury.map((b) => { const low = [b.PEN < b.minPEN && 'soles', b.USD < b.minUSD && 'dólares'].filter(Boolean); return h`<tr><td data-l="Banco">${bankName(bank(b.bankId))}</td>${cell(b, 'PEN')}${cell(b, 'USD')}<td data-l="Liquidez">${low.length ? h`<span class="tag warn">! Bajo mínimo en ${low.join(' y ')}</span>` : h`<span class="tag ok">✓ Suficiente</span>`}</td></tr>`; })}</tbody></table></div>`;
   },
   tasas(s) {
     const r = publicRates(s.mid, s.spreadPips);
@@ -54,7 +54,7 @@ const VIEWS = {
       <div class="panel table"><table class="cards"><thead><tr><th>Código</th><th class="right">Mejora</th><th>Condiciones</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>${s.coupons.map((c) => { const old = c.expiresAt <= now(); return h`<tr><td data-l="Código"><strong>${c.code}</strong></td><td data-l="Mejora" class="right num">${c.pips} pips</td><td data-l="Condiciones">Desde US$ ${num(c.minUsd, 0)}${c.firstOnly && ', primera operación'}</td><td data-l="Vence" class="num">${date(c.expiresAt)}</td><td data-l="Estado">${old ? h`<span class="tag">Vencido</span>` : c.active ? h`<span class="tag ok">✓ Activo</span>` : h`<span class="tag">Inactivo</span>`}</td><td class="right">${!old && h`<button class="btn alt sm" data-act="toggle" data-id="${c.code}"${off('cupones')}>${c.active ? 'Desactivar' : 'Activar'}<span class="sr"> ${c.code}</span></button>`}</td></tr>`; })}</tbody></table></div>`;
   },
   expedientes(s) {
-    return h`<h1>Expedientes KYC y KYB</h1>${needRole('kyc', 'Cumplimiento')}<div class="panel"><ul class="list">${s.kyc.map((k) => h`<li class="row between"><div><strong>${k.name}</strong> <span class="muted">${k.kind === 'empresa' ? 'Empresa' : 'Persona'}</span><br>${k.reason}<br><span class="muted small">${date(k.at)}</span></div>${k.status === 'pendiente' ? h`<div class="row"><button class="btn sm" data-act="kyc" data-id="${k.id}" data-ok="1"${off('kyc')}>Aprobar<span class="sr"> ${k.name}</span></button><button class="btn danger sm" data-act="kycNo" data-id="${k.id}"${off('kyc')}>Rechazar<span class="sr"> ${k.name}</span></button></div>` : statusTag(k.status)}</li>`)}</ul></div>`;
+    return h`<h1>Verificación de clientes y empresas (KYC y KYB)</h1>${needRole('kyc', 'Cumplimiento')}<div class="panel"><ul class="list">${s.kyc.map((k) => h`<li class="row between"><div><strong>${k.name}</strong> <span class="muted">${k.kind === 'empresa' ? 'Empresa' : 'Persona'}</span><br>${k.reason}<br><span class="muted small">${date(k.at)}</span></div>${k.status === 'pendiente' ? h`<div class="row"><button class="btn sm" data-act="kyc" data-id="${k.id}" data-ok="1"${off('kyc')}>Aprobar<span class="sr"> ${k.name}</span></button><button class="btn danger sm" data-act="kycNo" data-id="${k.id}"${off('kyc')}>Rechazar<span class="sr"> ${k.name}</span></button></div>` : statusTag(k.status)}</li>`)}</ul></div>`;
   },
   casos(s) {
     return h`<h1>Casos PLAFT</h1><p class="muted prose">Operaciones inusuales detectadas. Cada cierre exige sustento y queda en auditoría.</p>${needRole('casos', 'Cumplimiento')}<div class="panel"><ul class="list">${s.cases.map((c) => h`<li class="row between"><div><strong>${c.id}</strong> · ${c.subject}<br>${c.signal}${c.note && h`<br><span class="small">Sustento: ${c.note}</span>`}<br><span class="muted small">${date(c.at)}</span></div>${c.status === 'abierto' ? h`<button class="btn sm" data-act="case" data-id="${c.id}"${off('casos')}>Resolver<span class="sr"> ${c.id}</span></button>` : h`<span class="tag">${c.status}</span>`}</li>`)}</ul></div>`;

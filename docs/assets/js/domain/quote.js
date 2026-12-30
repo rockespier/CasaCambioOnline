@@ -31,6 +31,9 @@ export function bestBenefit({ usd, coupon, negotiatedPips = 0 }) {
   return options.sort((a, b) => b.pips - a.pips)[0] ?? null;
 }
 
+/** Soles que el cliente gana o deja de pagar frente a la tasa de un banco. */
+export const savingsVs = (bank, { side, usd, rate }) => cents(Math.max(0, usd * (side === 'sell' ? rate - bank.compra : bank.venta - rate)));
+
 export function quote({ side, amount, currency, mid, spreadPips, coupon = null, negotiatedPips = 0 }) {
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false };
   const rates = publicRates(mid, spreadPips);
@@ -45,8 +48,7 @@ export function quote({ side, amount, currency, mid, spreadPips, coupon = null, 
   if (usd <= 0 || pen <= 0) return { ok: false };
   const inUsd = { currency: 'USD', amount: usd };
   const inPen = { currency: 'PEN', amount: pen };
-  const bank = COMPARATOR[0];
-  const savings = cents(Math.max(0, side === 'sell' ? usd * (rate - bank.compra) : usd * (bank.venta - rate)));
+  const savings = cents(COMPARATOR.reduce((t, b) => t + savingsVs(b, { side, usd, rate }), 0) / COMPARATOR.length);
   return {
     ok: true, side, usd, pen, rate, baseRate, benefit, savings,
     send: side === 'sell' ? inUsd : inPen,

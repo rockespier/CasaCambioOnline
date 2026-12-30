@@ -5,6 +5,7 @@ import { accountDialog } from '../account-dialog.js';
 import { reservation } from '../domain/operation.js';
 import { needsSupport, canNegotiate, transferPlan } from '../domain/rules.js';
 import { tierFor } from '../domain/quote.js';
+import { online } from '../net.js';
 import { BRAND } from '../brand.js';
 
 const main = $('#main');
@@ -37,7 +38,7 @@ function detail(draft) {
   if (!tos.some((a) => a.id === ui.to)) ui.to = tos[0]?.id ?? '';
   const from = froms.find((a) => a.id === ui.from);
   const plan = q.ok && from ? transferPlan({ bankId: from.bankId, currency: sendCur, amount: q.send.amount, usd, mode: ui.mode }) : null;
-  const sig = JSON.stringify([p.id, p.status, s.session.signedIn, draft.side, froms, tos, ui, needsSupport(usd), canNegotiate(usd), openNow(s), s.paused, q.ok && [q.rate, q.send, q.receive]]);
+  const sig = JSON.stringify([p.id, p.status, s.session.signedIn, draft.side, froms, tos, ui, needsSupport(usd), canNegotiate(usd), openNow(s), s.paused, online(), q.ok && [q.rate, q.send, q.receive]]);
   if (sig === signature) return;
   signature = sig;
   put($('#nego'), canNegotiate(usd) && !s.paused ? h`<div class="callout row between"><span>Tu monto permite negociar la tasa.</span><button class="btn alt sm" data-act="nego">Negociar por chat</button></div>` : h``);
@@ -60,7 +61,7 @@ function detail(draft) {
       <div><label for="support">Documento</label><input type="file" id="support" accept="image/*,.pdf">${ui.support ? h`<p class="small">Listo: ${ui.support}</p>` : h`<button class="btn alt sm" data-act="supportDemo" style="margin-top:8px">Usar archivo de ejemplo</button>`}</div></div>`}
     ${q.ok && h`<dl class="facts"><dt>Envías</dt><dd class="num">${money(q.send)}</dd><dt>Tasa</dt><dd class="num">${rate(q.rate)}</dd><dt>Recibes</dt><dd class="num"><strong>${money(q.receive)}</strong></dd></dl>`}
     ${!openNow(s) && h`<p class="callout warn">Estamos fuera de horario. Tu operación quedará en cola y la validaremos al abrir.</p>`}
-    <button class="btn block" data-act="create"${(!q.ok || s.paused || !froms.length || !tos.length) && raw(' disabled')}>Reservar esta tasa por 15 minutos</button>`);
+    <button class="btn block" data-act="create"${(!q.ok || s.paused || !online() || !froms.length || !tos.length) && raw(' disabled')}>Reservar esta tasa por 15 minutos</button>`);
   if (focus && ['from', 'to', 'mode', 'source'].includes(focus)) $(`#${focus}`)?.focus();
 }
 function negotiate() {
@@ -107,7 +108,7 @@ function stepOp() {
       <p class="small" style="margin-top:12px">Transferencia ${plan.kind}. Comisión: ${plan.fee ? `${money({ currency: op.quote.send.currency, amount: plan.fee })}, a tu cargo` : plan.kind === 'directa' ? 'sin costo' : 'la asumimos nosotros'}. Transfiere solo desde tu cuenta ${op.fromLabel}.</p></div>
       <form class="panel stack" id="send" novalidate><h2>Avísanos cuando transfieras</h2>
         <div><label for="bankCode">Código de operación del banco</label><input id="bankCode" autocomplete="off" maxlength="20" value="${ui.bankCode}"></div>
-        <div><label for="voucher">Constancia</label><input type="file" id="voucher" accept="image/*,.pdf">${ui.voucher && h`<p class="small">Listo: ${ui.voucher}</p>`}</div>
+        <div><label for="voucher">Constancia</label><input type="file" id="voucher" accept="image/*,.pdf" aria-describedby="vh"><p class="hint" id="vh">Foto o PDF. En el celular puedes tomar la foto al momento.</p>${ui.voucher && h`<p class="small">Listo: ${ui.voucher}</p>`}</div>
         <button type="button" class="btn text sm" data-act="voucherDemo">Completar con datos de ejemplo</button>
         <button class="btn block">Enviar constancia</button></form></div>
     <aside class="panel stack"><p>Tasa reservada <strong class="num">${rate(op.quote.rate)}</strong></p><p class="timer" id="timer" role="timer">${clock(res.msLeft)}</p><p class="muted small">Envía la constancia antes de que termine el tiempo.</p>

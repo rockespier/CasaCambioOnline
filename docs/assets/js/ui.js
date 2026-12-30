@@ -2,6 +2,9 @@ import { BRAND } from './brand.js';
 import { getState, subscribe, actions, profile, now } from './store.js';
 import { STATES } from './domain/operation.js';
 import { mountDemoBar } from './demo-bar.js';
+import { mountPwa } from './pwa.js';
+import { BANK_LOGOS } from './bank-logos.js';
+import { ICON } from './icons.js';
 
 // ---------- plantillas con escape ----------
 class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
@@ -19,6 +22,9 @@ export const money = ({ currency, amount }) => `${currency === 'USD' ? 'US$' : '
 export const rate = (n) => n.toFixed(4);
 const df = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' });
 export const date = (ms) => df.format(ms);
+const tf = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'America/Lima' });
+export const time = (ms) => tf.format(ms);
+export const bankName = (b) => h`<span class="bank">${raw(BANK_LOGOS[b.id])}<span>${b.name}</span></span>`;
 export const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 const TONE = { registrada: ['info', '○'], en_validacion: ['info', '◐'], en_revision: ['warn', '!'], abonada: ['ok', '✓'], anulada: ['bad', '×'] };
@@ -92,17 +98,26 @@ export const fileName = (input) => input?.files?.[0]?.name ?? '';
 
 // ---------- marco de página ----------
 const LINKS = {
-  cliente: [['index.html', 'Tasas'], ['operar.html', 'Cambiar'], ['panel.html', 'Mi panel'], ['app.html', 'App'], ['ayuda.html', 'Ayuda']],
+  cliente: [['index.html', 'Tasas'], ['operar.html', 'Cambiar'], ['panel.html', 'Mi panel'], ['ayuda.html', 'Ayuda']],
   interno: [['backoffice.html', 'Back-office'], ['guia.html', 'Guía']],
 };
+const DOCK = [['index.html', 'Inicio', 'home'], ['operar.html', 'Cambiar', 'swap'], ['panel.html', 'Mi panel', 'list'], ['ayuda.html', 'Ayuda', 'help']];
 export function mountShell({ active, area = 'cliente' }) {
   document.body.classList.toggle('wide', area === 'interno');
+  document.body.classList.toggle('has-dock', area === 'cliente');
   const head = document.createElement('div');
   head.style.display = 'contents';
   document.body.prepend(head);
   const foot = Object.assign(document.createElement('footer'), { className: 'foot' });
-  put(foot, h`<div class="wrap row between"><span>${BRAND.legal}. RUC ${BRAND.ruc}. Datos ficticios.</span><a href="guia.html">Guía de la demo</a></div>`);
+  put(foot, h`<div class="wrap row between"><div><strong>${BRAND.name}</strong><p>${BRAND.legal}<br>RUC ${BRAND.ruc}. Datos ficticios.</p></div><nav class="row" aria-label="Pie de página"><a href="ayuda.html#reclamos">Libro de reclamaciones</a><a href="ayuda.html">Centro de ayuda</a><a href="guia.html">Guía de la demo</a></nav></div>`);
   document.body.append(foot);
+  const dock = Object.assign(document.createElement('nav'), { className: 'dock' });
+  dock.setAttribute('aria-label', 'Accesos');
+  if (area === 'cliente') {
+    document.body.append(dock);
+    // Un solo canal de contacto flotante.
+    if (active !== 'ayuda.html') document.body.append(Object.assign(document.createElement('a'), { className: 'contact', href: 'ayuda.html#chat', innerHTML: `${ICON.chat}<span>Escríbenos</span>` }));
+  }
   const paint = () => {
     const s = getState();
     const me = profile(s);
@@ -111,16 +126,15 @@ export function mountShell({ active, area = 'cliente' }) {
       <div class="notice">Prototipo: datos ficticios, no transfieras dinero.</div>
       <header class="top"><div class="wrap">
         <a class="logo" href="index.html">${raw(BRAND.logo)}${BRAND.name}</a>
-        <button class="btn alt sm menu-btn" id="menu" aria-expanded="false" aria-controls="nav">Menú</button>
         <nav class="nav" id="nav" aria-label="Principal">
-          ${LINKS[area].map(([href, text]) => h`<a href="${href}"${href === active && raw(' aria-current="page"')}>${text}${href === 'panel.html' && s.session.signedIn && unread > 0 && h` <span class="count">${unread}<span class="sr"> avisos sin leer</span></span>`}</a>`)}
+          ${LINKS[area].map(([href, text]) => h`<a class="page-link" href="${href}"${href === active && raw(' aria-current="page"')}>${text}${href === 'panel.html' && s.session.signedIn && unread > 0 && h` <span class="count">${unread}<span class="sr"> avisos sin leer</span></span>`}</a>`)}
           ${area === 'cliente' && (s.session.signedIn
             ? h`<label class="sr" for="who">Perfil activo</label><select id="who">${Object.values(s.profiles).map((p) => h`<option value="${p.id}"${p.id === me.id && raw(' selected')}>${p.name}</option>`)}</select><button class="btn text" id="out">Salir</button>`
-            : h`<a href="login.html">Ingresar</a><a class="btn" style="color:#fff" href="registro.html">Crear cuenta</a>`)}
+            : h`<a href="login.html">Ingresar</a><a class="btn alt signup" href="registro.html">Crear cuenta</a>`)}
         </nav></div></header>`);
+    if (area === 'cliente') repaint(dock, h`${DOCK.map(([href, text, icon]) => h`<a href="${href}"${href === active && raw(' aria-current="page"')}>${raw(ICON[icon])}<span>${text}</span>${href === 'panel.html' && s.session.signedIn && unread > 0 && h`<span class="count">${unread}<span class="sr"> avisos sin leer</span></span>`}</a>`)}`);
   };
   head.addEventListener('click', (e) => {
-    if (e.target.id === 'menu') { const open = $('#nav').classList.toggle('open'); e.target.setAttribute('aria-expanded', open); }
     if (e.target.id === 'out') { actions.signOut(); location.href = 'index.html'; }
   });
   head.addEventListener('change', (e) => { if (e.target.id === 'who') { actions.switchProfile(e.target.value); toast(`Ahora operas como ${profile().name}.`); } });
@@ -128,11 +142,12 @@ export function mountShell({ active, area = 'cliente' }) {
   let seen = new Set(getState().notifications.map((n) => n.id));
   subscribe((s) => {
     paint();
-    if (area === 'cliente' && active !== 'app.html') s.notifications.filter((n) => !seen.has(n.id) && n.profileId === s.session.profileId).slice(0, 3).forEach((n) => toast(n.text));
+    if (area === 'cliente' && !document.hidden) s.notifications.filter((n) => !seen.has(n.id) && n.profileId === s.session.profileId).slice(0, 3).forEach((n) => toast(n.text));
     seen = new Set(s.notifications.map((n) => n.id));
   });
   paint();
   mountDemoBar();
+  mountPwa();
   setInterval(() => actions.expireOps(), 1000);
 }
 export { now };

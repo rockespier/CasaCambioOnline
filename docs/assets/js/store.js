@@ -1,3 +1,4 @@
+import { online } from './net.js';
 import { BRAND } from './brand.js';
 import { quote, couponProblem, publicRates, rate4 } from './domain/quote.js';
 import { transition, reservation, STATES } from './domain/operation.js';
@@ -5,7 +6,7 @@ import { can, isOpen, needsSupport, tripsKillSwitch, validCci } from './domain/r
 import { BANKS } from './domain/config.js';
 
 const KEY = 'casa-cambio-demo';
-const VERSION = 1;
+const VERSION = 2;
 const H = 3600_000;
 const D = 24 * H;
 
@@ -30,8 +31,8 @@ function seedOp(n, t, o) {
 }
 
 export function seed(t = Date.now()) {
-  const p = { profileId: 'persona', client: 'Lucía Demo Quispe', fromId: 'c1', toId: 'c2', fromLabel: 'BCP dólares ·· 4417', toLabel: 'Interbank soles ·· 0932', bankId: 'BCP' };
-  const e = { profileId: 'empresa', client: 'Textiles Ejemplo S.A.C.', fromId: 'c4', toId: 'c5', fromLabel: 'BCP soles ·· 7701', toLabel: 'BCP dólares ·· 7702', bankId: 'BCP' };
+  const p = { profileId: 'persona', client: 'Lucía Demo Quispe', fromId: 'c1', toId: 'c2', fromLabel: 'Banco Cumbre dólares ·· 4417', toLabel: 'Banco Litoral soles ·· 0932', bankId: 'CUM' };
+  const e = { profileId: 'empresa', client: 'Textiles Ejemplo S.A.C.', fromId: 'c4', toId: 'c5', fromLabel: 'Banco Cumbre soles ·· 7701', toLabel: 'Banco Cumbre dólares ·· 7702', bankId: 'CUM' };
   return {
     version: VERSION, clockOffset: 0, schedule: 'open',
     mid: 3.742, refMid: 3.742, spreadPips: 190, paused: false,
@@ -43,15 +44,15 @@ export function seed(t = Date.now()) {
       empresa: { id: 'empresa', kind: 'empresa', name: 'Textiles Ejemplo S.A.C.', doc: 'RUC 20·······01', status: 'activo', pep: false },
     },
     accounts: [
-      { id: 'c1', profileId: 'persona', alias: 'Ahorros dólares', bankId: 'BCP', currency: 'USD', last4: '4417' },
-      { id: 'c2', profileId: 'persona', alias: 'Sueldo', bankId: 'IBK', currency: 'PEN', last4: '0932' },
-      { id: 'c3', profileId: 'persona', alias: 'Otro banco dólares', bankId: 'OTR', currency: 'USD', last4: '5120' },
-      { id: 'c4', profileId: 'empresa', alias: 'Corriente soles', bankId: 'BCP', currency: 'PEN', last4: '7701' },
-      { id: 'c5', profileId: 'empresa', alias: 'Corriente dólares', bankId: 'BCP', currency: 'USD', last4: '7702' },
+      { id: 'c1', profileId: 'persona', alias: 'Ahorros dólares', bankId: 'CUM', currency: 'USD', last4: '4417' },
+      { id: 'c2', profileId: 'persona', alias: 'Sueldo', bankId: 'LIT', currency: 'PEN', last4: '0932' },
+      { id: 'c3', profileId: 'persona', alias: 'Ahorro interbancario', bankId: 'NEV', currency: 'USD', last4: '5120' },
+      { id: 'c4', profileId: 'empresa', alias: 'Corriente soles', bankId: 'CUM', currency: 'PEN', last4: '7701' },
+      { id: 'c5', profileId: 'empresa', alias: 'Corriente dólares', bankId: 'CUM', currency: 'USD', last4: '7702' },
     ],
-    beneficiaries: [{ id: 'b1', profileId: 'persona', name: 'Mario Demo Rojas', bank: 'BCP', relation: 'Familiar' }],
+    beneficiaries: [{ id: 'b1', profileId: 'persona', name: 'Mario Demo Rojas', bank: 'Banco Cumbre', relation: 'Familiar' }],
     ops: [
-      seedOp(100241, t - 18 * 60_000, { ...e, side: 'buy', usd: 8200, state: 'en_validacion', bankCode: '00918273', voucher: 'constancia-bcp.pdf' }),
+      seedOp(100241, t - 18 * 60_000, { ...e, side: 'buy', usd: 8200, state: 'en_validacion', bankCode: '00918273', voucher: 'constancia.pdf' }),
       seedOp(100238, t - 70 * 60_000, { ...p, side: 'sell', usd: 650, state: 'en_revision', bankCode: '00771240', voucher: 'voucher.jpg', reason: 'El monto recibido difiere en USD 50' }),
       seedOp(100197, t - 3 * D, { ...p, side: 'sell', usd: 1200, state: 'abonada', mid: 3.735, bankCode: '00661102', voucher: 'voucher.jpg' }),
       seedOp(100152, t - 9 * D, { ...e, side: 'buy', usd: 12500, state: 'abonada', mid: 3.729, bankCode: '00518820', voucher: 'transferencia.pdf' }),
@@ -66,15 +67,15 @@ export function seed(t = Date.now()) {
     alerts: [{ id: 'a1', profileId: 'persona', kind: 'compra', target: 3.75, channel: 'push', firedAt: null }],
     notifications: [{ id: 'n1', profileId: 'persona', at: t - 3 * D, text: `Abonamos tu operación ${BRAND.opPrefix}-100197.`, read: true, channels: ['correo', 'push'] }],
     movements: [
-      { id: 'm1', at: t - 10 * 60_000, bankId: 'BCP', currency: 'PEN', amount: quote({ side: 'buy', amount: 8200, currency: 'USD', mid: 3.742, spreadPips: 190 }).pen, ref: `${BRAND.opPrefix}-100241`, holder: 'TEXTILES EJEMPLO SAC', opCode: null },
-      { id: 'm2', at: t - 62 * 60_000, bankId: 'BCP', currency: 'USD', amount: 600, ref: `${BRAND.opPrefix}-100238`, holder: 'LUCIA DEMO QUISPE', opCode: null },
-      { id: 'm3', at: t - 95 * 60_000, bankId: 'IBK', currency: 'PEN', amount: 1500, ref: 'SIN REFERENCIA', holder: 'P DEMO TORRES', opCode: null },
+      { id: 'm1', at: t - 10 * 60_000, bankId: 'CUM', currency: 'PEN', amount: quote({ side: 'buy', amount: 8200, currency: 'USD', mid: 3.742, spreadPips: 190 }).pen, ref: `${BRAND.opPrefix}-100241`, holder: 'TEXTILES EJEMPLO SAC', opCode: null },
+      { id: 'm2', at: t - 62 * 60_000, bankId: 'CUM', currency: 'USD', amount: 600, ref: `${BRAND.opPrefix}-100238`, holder: 'LUCIA DEMO QUISPE', opCode: null },
+      { id: 'm3', at: t - 95 * 60_000, bankId: 'LIT', currency: 'PEN', amount: 1500, ref: 'SIN REFERENCIA', holder: 'P DEMO TORRES', opCode: null },
     ],
     treasury: [
-      { bankId: 'BCP', PEN: 412300, USD: 96800, minPEN: 150000, minUSD: 40000 },
-      { bankId: 'IBK', PEN: 188450, USD: 31200, minPEN: 100000, minUSD: 30000 },
-      { bankId: 'BIF', PEN: 74100, USD: 9400, minPEN: 50000, minUSD: 15000 },
-      { bankId: 'PIC', PEN: 61900, USD: 18700, minPEN: 50000, minUSD: 15000 },
+      { bankId: 'CUM', PEN: 412300, USD: 96800, minPEN: 150000, minUSD: 40000 },
+      { bankId: 'LIT', PEN: 188450, USD: 31200, minPEN: 100000, minUSD: 30000 },
+      { bankId: 'ALG', PEN: 74100, USD: 9400, minPEN: 50000, minUSD: 15000 },
+      { bankId: 'MIR', PEN: 61900, USD: 18700, minPEN: 50000, minUSD: 15000 },
     ],
     kyc: [
       { id: 'k1', profileId: null, name: 'Pedro Demo Torres', kind: 'persona', reason: 'Posible coincidencia PEP', at: t - 5 * H, status: 'pendiente' },
@@ -151,6 +152,10 @@ export function currentQuote({ side, amount, currency, couponCode, negotiatedPip
 }
 
 // ---------- utilidades internas ----------
+/** Sin conexión no se confirma nada: la tasa en pantalla puede estar vencida. */
+function requireOnline() {
+  if (!online()) throw new Error('Estás sin conexión. Conéctate para continuar.');
+}
 const uid = () => Math.random().toString(36).slice(2, 9);
 const staff = (s) => `Demo (${ROLES[s.session.opRole]})`;
 const log = (s, actor, action) => s.audit.unshift({ at: Date.now() + s.clockOffset, actor, action });
@@ -235,6 +240,7 @@ export const actions = {
   },
 
   createOp({ form, fromId, toId, mode, support }) {
+    requireOnline();
     return update((s) => {
       if (s.paused) throw new Error('Las cotizaciones están en pausa. Inténtalo en unos minutos.');
       const p = s.profiles[s.session.profileId];
@@ -266,6 +272,7 @@ export const actions = {
     return currentQuote(form, { ...s, ops: s.ops.filter((o) => o.code !== op.code) });
   },
   acceptRequote(code, shownRate) {
+    requireOnline();
     update((s) => {
       if (s.paused) throw new Error('Las cotizaciones están en pausa. Inténtalo en unos minutos.');
       const op = replaceOp(s, code, (o) => {
@@ -278,6 +285,7 @@ export const actions = {
     });
   },
   submitTransfer(code, { bankCode, voucher }) {
+    requireOnline();
     if (!bankCode.trim()) throw new Error('Escribe el código de operación del banco.');
     if (!voucher) throw new Error('Adjunta la constancia de tu transferencia.');
     update((s) => {
